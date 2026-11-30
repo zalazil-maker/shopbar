@@ -326,6 +326,9 @@
       transition: transform 0.15s;
     }
     .btn-noel:hover { transform: translateY(-1px); }
+    /* Crossed-out "was" price on the red Christmas cards: light enough to read. */
+    .opt-noel .opt-price span[style*="line-through"],
+    .offer-detail.is-noel .offer-price s { color: rgba(255, 255, 255, 0.82) !important; text-decoration-thickness: 2px; }
     @media (prefers-reduced-motion: reduce) { .btn-noel { animation: none; } }
 
     .hero-badge {
@@ -2205,7 +2208,7 @@
     var FALLBACK = {
       barbers: ["Momo", "Amine"],
       services: {
-        noel: { label: "Offre NOËL", price: 21.99, planity: null, duration: 60, image: "/tarifs/noel.jpg",
+        noel: { label: "Offre NOËL", price: 21.99, planity: 26, duration: 60, image: "/tarifs/noel.jpg",
           desc: "Coupe + Barbe + Soin Visage — l'offre de fin d'année de Luxury Barber." },
         cheveux: { label: "Cheveux", price: 18.0, planity: 20.0, duration: 30, image: "/tarifs/cheveux.jpg" },
         traitement_complet: { label: "Le traitement complet !", price: 32.99, planity: null, duration: 60, image: "/tarifs/traitement.jpg",
@@ -2255,6 +2258,11 @@
       var v = Math.round(Number(n) * 100) / 100;
       var s = v % 1 === 0 ? String(v) : v.toFixed(2).replace(".", ",");
       return s + " €";
+    }
+    // Crossed-out price written like the real one: 21,99 € next to 26,00 €.
+    function moneyWas(was, price) {
+      var hasCents = Math.round(Number(price) * 100) % 100 !== 0;
+      return hasCents ? Number(was).toFixed(2).replace(".", ",") + " €" : money(was);
     }
 
     function hhmm(min) {
@@ -2330,8 +2338,8 @@
         rows += '<div class="summary-row"><span>Quand</span><span>' + longDate(st.date) + " à " + hhmm(st.slot) + "</span></div>";
       }
       if (showSaving && s.planity) {
-        rows += '<div class="summary-row"><span>Tarif Planity</span><span style="text-decoration:line-through;color:var(--text-muted)">' +
-          money(s.planity) + "</span></div>";
+        rows += '<div class="summary-row"><span>' + (NOEL[st.service] ? "Prix normal" : "Tarif Planity") + '</span><span style="text-decoration:line-through;color:var(--text-muted)">' +
+          moneyWas(s.planity, s.price) + "</span></div>";
       }
       rows += '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(s.price) + "</span></div>";
       if (showSaving && s.planity) {
@@ -2347,6 +2355,7 @@
     var SERVICE_ORDER = ["noel", "cheveux", "traitement_complet"];
     var FEATURED = { traitement_complet: true };
     var NOEL = { noel: true };
+    var NOEL_WAS_PRICE = 26;
 
     function orderedServiceKeys() {
       var keys = Object.keys(st.config.services);
@@ -2375,7 +2384,7 @@
             '<span class="opt-name">' + esc(s.label) + "</span>" +
             (s.desc ? '<span class="opt-desc">' + esc(s.desc) + "</span>" : "") +
             '<span class="opt-price">' + money(s.price) +
-            (s.planity ? ' <span style="text-decoration:line-through;color:var(--text-muted);font-weight:400;font-size:0.8rem">' + money(s.planity) + "</span>" : "") +
+            (s.planity ? ' <span style="text-decoration:line-through;color:var(--text-muted);font-weight:400;font-size:0.8rem">' + moneyWas(s.planity, s.price) + "</span>" : "") +
             "</span>" +
             (save > 0 ? '<span class="opt-save">Économisez ' + money(save) + " en réservant ici</span>" : "") +
             '<span class="opt-more">Voir l\'offre →</span>' +
@@ -2421,7 +2430,7 @@
             '<h3 class="offer-name">' + esc(s.label) + "</h3>" +
             '<div class="offer-pricerow">' +
               '<span class="offer-price">' + money(s.price) +
-                (s.planity ? "<s>" + money(s.planity) + "</s>" : "") + "</span>" +
+                (s.planity ? "<s>" + moneyWas(s.planity, s.price) + "</s>" : "") + "</span>" +
               '<span class="offer-meta">' + durationLabel(s.duration) + " · à régler sur place</span>" +
             "</div>" +
             (s.desc ? '<p class="offer-desc">' + esc(s.desc) + "</p>" : "") +
@@ -2589,7 +2598,14 @@
     function loadConfig() {
       return fetch(WORKER + "/api/config")
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) { if (j && j.services) st.config = j; })
+        .then(function (j) {
+          if (j && j.services) {
+            // Crossed-out "was" price for the Christmas offer. A price set in
+            // /admin (Prix Planity) takes over if there is one.
+            if (j.services.noel && j.services.noel.planity == null) j.services.noel.planity = NOEL_WAS_PRICE;
+            st.config = j;
+          }
+        })
         .catch(function () {});
     }
 
