@@ -328,7 +328,12 @@
     .btn-noel:hover { transform: translateY(-1px); }
     /* Crossed-out "was" price on the red Christmas cards: light enough to read. */
     .opt-noel .opt-price span[style*="line-through"],
-    .offer-detail.is-noel .offer-price s { color: rgba(255, 255, 255, 0.82) !important; text-decoration-thickness: 2px; }
+    .offer-detail.is-noel .offer-price s {
+      color: #fff !important; font-size: 0.95em !important; font-weight: 700 !important;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55) !important;
+      text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: #fff;
+      margin-left: 0.35em; opacity: 1;
+    }
     @media (prefers-reduced-motion: reduce) { .btn-noel { animation: none; } }
 
     .hero-badge {
