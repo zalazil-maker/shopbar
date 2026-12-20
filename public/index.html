@@ -2594,8 +2594,8 @@
       var fee = noShowFeeOf(svc().price);
       return '<div class="deposit-note">Pour confirmer, <strong>enregistrez une carte bancaire</strong> sur la page sécurisée de notre prestataire Stripe. ' +
         "<strong>Aucun débit aujourd'hui</strong> : tout se règle au salon.<br><br>" +
-        "En cas d'<strong>absence sans annulation</strong>, " + Math.round(noShowShare() * 100) + " % du prix (<strong>" + moneyWas(fee, fee) + "</strong>) sera débité sur cette carte. " +
-        "Annulation gratuite en un clic jusqu'à l'heure du rendez-vous, et changement de créneau possible une fois, jusqu'à 24 h avant.</div>";
+        "<strong>Annulation gratuite jusqu'à 3 h avant</strong> le rendez-vous, et changement de créneau possible une fois, jusqu'à 3 h avant. " +
+        "En cas d'<strong>absence</strong> ou d'<strong>annulation moins de 3 h avant</strong>, " + Math.round(noShowShare() * 100) + " % du prix (<strong>" + moneyWas(fee, fee) + "</strong>) sera débité sur cette carte.</div>";
     }
 
     function renderConfirmed() {
@@ -2638,7 +2638,10 @@
           "La carte n'a pas été enregistrée : le créneau n'est pas réservé.", again);
       }
       if (m.status === "cancelled") {
-        return box("✕", "Rendez-vous annulé", "Le créneau a été libéré. Aucun montant ne sera débité.", again);
+        return box("✕", "Rendez-vous annulé",
+          m.payment === "charged"
+            ? "Le créneau a été libéré. L'annulation ayant eu lieu moins de 3 h avant, " + money2(m.noShowFee) + " (50 % du prix) ont été débités sur votre carte."
+            : "Le créneau a été libéré. Aucun montant ne sera débité.", again);
       }
       if (m.status === "noshow") {
         return box("!", "Absence constatée",
@@ -2678,10 +2681,13 @@
       }
 
       if (st.confirmCancel) {
-        out += '<p class="manage-policy" style="font-size:0.92rem;color:var(--text)">Annuler ce rendez-vous ? Le créneau sera libéré et <strong>aucun montant ne sera débité</strong>.</p>' +
+        out += '<p class="manage-policy" style="font-size:0.92rem;color:var(--text)">Annuler ce rendez-vous ? ' +
+          (m.lateCancel
+            ? "Le rendez-vous est dans moins de 3 h : <strong>" + money2(m.noShowFee) + " (50 % du prix) seront débités</strong> sur votre carte, comme indiqué lors de la réservation."
+            : "Le créneau sera libéré et <strong>aucun montant ne sera débité</strong>.") + "</p>" +
           '<div class="manage-actions">' +
           '<button class="btn-danger" data-action="cancel-confirm"' + (st.busy ? " disabled" : "") + ">" +
-          (st.busy ? '<span class="spinner"></span>' : "") + "Oui, annuler le rendez-vous</button>" +
+          (st.busy ? '<span class="spinner"></span>' : "") + (m.lateCancel ? "Oui, annuler (" + money2(m.noShowFee) + " débités)" : "Oui, annuler le rendez-vous") + "</button>" +
           '<button class="btn-back" data-action="cancel-back">Non, garder mon rendez-vous</button></div>';
         return out + "</div>";
       }
@@ -2691,10 +2697,11 @@
         (m.canCancel ? '<button class="btn-danger" data-action="cancel-start">Annuler le rendez-vous</button>' : "") +
         "</div>";
       var pol = [];
-      if (m.canCancel) pol.push("Annulation gratuite jusqu'à l'heure du rendez-vous.");
-      if (m.cardSaved) pol.push("En cas d'absence sans annulation, " + money2(m.noShowFee) + " (50 % du prix) seront débités sur la carte enregistrée.");
+      if (m.lateCancel) pol.push("Le rendez-vous est dans moins de 3 h : une annulation entraîne le débit de " + money2(m.noShowFee) + " (50 % du prix).");
+      else if (m.canCancel) pol.push("Annulation gratuite jusqu'à 3 h avant le rendez-vous.");
+      if (m.cardSaved && !m.lateCancel) pol.push("En cas d'absence ou d'annulation moins de 3 h avant, " + money2(m.noShowFee) + " (50 % du prix) seront débités sur la carte enregistrée.");
       if (m.rescheduled) pol.push("Le créneau a déjà été modifié une fois.");
-      else if (!m.canReschedule && m.canCancel) pol.push("Le créneau ne peut plus être changé moins de 24 h avant.");
+      else if (!m.canReschedule && m.canCancel) pol.push("Le créneau ne peut plus être changé moins de 3 h avant.");
       if (pol.length) out += '<p class="manage-policy">' + pol.join(" ") + "</p>";
       return out + "</div>";
     }
