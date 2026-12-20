@@ -1731,6 +1731,25 @@
 
     .cancel-link:hover { color: var(--gold); }
 
+    /* Card guarantee + "manage my booking" */
+    .deposit-note {
+      background: rgba(201,162,39,0.08);
+      border: 1px solid rgba(201,162,39,0.35);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-top: 18px;
+    }
+    .deposit-note strong { color: var(--text); }
+    .manage-actions { display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin: 22px auto 0; }
+    .manage-actions .btn-submit, .manage-actions .btn-back { width: 100%; flex: none; }
+    .btn-danger { background: none; border: 1px solid rgba(220,90,90,0.55); color: #f0a0a0; border-radius: 8px; padding: 13px 22px; cursor: pointer; font-family: inherit; font-size: 0.92rem; }
+    .btn-danger:hover { background: rgba(220,90,90,0.1); }
+    .manage-policy { color: var(--text-muted); font-size: 0.82rem; margin-top: 14px; line-height: 1.5; }
+    .manage-move { text-align: left; margin-top: 8px; }
+
     .planity-fallback {
       text-align: center;
       margin-top: 26px;
@@ -2250,7 +2269,15 @@
       busy: false,
       error: "",
       result: null,
-      cancelled: false
+      cancelled: false,
+      // "Manage my booking" (link from the email / return from Stripe)
+      manage: null,
+      manageAuth: null,
+      moving: false,
+      confirmCancel: false,
+      notice: "",
+      justPaid: false,
+      abandoned: false
     };
 
     function esc(s) {
@@ -2327,6 +2354,11 @@
       }
       return out + "</div>";
     }
+
+    // Card guarantee: share of the price charged on the saved card if the
+    // customer doesn't show up (from /api/config; 0 = no card asked).
+    function noShowShare() { return Number(st.config.noShowShare) || 0; }
+    function noShowFeeOf(price) { return Math.round(Number(price) * 100 * noShowShare()) / 100; }
 
     function msg() {
       return st.error ? '<div class="booking-msg error">' + esc(st.error) + "</div>" : "";
@@ -2436,7 +2468,7 @@
             '<div class="offer-pricerow">' +
               '<span class="offer-price">' + money(s.price) +
                 (s.planity ? "<s>" + moneyWas(s.planity, s.price) + "</s>" : "") + "</span>" +
-              '<span class="offer-meta">' + durationLabel(s.duration) + " · à régler sur place</span>" +
+              '<span class="offer-meta">' + durationLabel(s.duration) + " · à régler sur place" + "</span>" +
             "</div>" +
             (s.desc ? '<p class="offer-desc">' + esc(s.desc) + "</p>" : "") +
             (items.length
@@ -2551,7 +2583,19 @@
         skinField +
         '<div class="booking-field"><label for="bk-note">Une précision ? (facultatif)</label>' +
         '<textarea id="bk-note" maxlength="300" placeholder="Dégradé bas, barbe courte…">' + esc(st.note || "") + "</textarea></div>" +
-        actions("Retour", st.busy ? '<span class="spinner"></span>Confirmation…' : "Confirmer le rendez-vous");
+        guaranteeNote() +
+        actions("Retour", st.busy
+          ? '<span class="spinner"></span>' + (noShowShare() > 0 ? "Redirection vers Stripe…" : "Confirmation…")
+          : noShowShare() > 0 ? "Enregistrer ma carte et confirmer" : "Confirmer le rendez-vous");
+    }
+
+    function guaranteeNote() {
+      if (!(noShowShare() > 0) || !svc()) return "";
+      var fee = noShowFeeOf(svc().price);
+      return '<div class="deposit-note">Pour confirmer, <strong>enregistrez une carte bancaire</strong> sur la page sécurisée de notre prestataire Stripe. ' +
+        "<strong>Aucun débit aujourd'hui</strong> : tout se règle au salon.<br><br>" +
+        "En cas d'<strong>absence sans annulation</strong>, " + Math.round(noShowShare() * 100) + " % du prix (<strong>" + moneyWas(fee, fee) + "</strong>) sera débité sur cette carte. " +
+        "Annulation gratuite en un clic jusqu'à l'heure du rendez-vous, et changement de créneau possible une fois, jusqu'à 24 h avant.</div>";
     }
 
     function renderConfirmed() {
@@ -2566,10 +2610,93 @@
         '<div class="summary-row"><span>Adresse</span><span>11 Rue Dumeril, Amiens</span></div>' +
         '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(r.price) + "</span></div>" +
         "</div>" +
-        '<p class="confirm-text" style="margin-bottom:0">Un empêchement ? Annulez pour libérer le créneau.</p>' +
-        '<button class="cancel-link" data-action="cancel-mine">Annuler mon rendez-vous</button>' +
+        '<p class="confirm-text" style="margin-bottom:0">Un empêchement ? Prévenez-nous pour libérer le créneau.</p>' +
+        '<button class="cancel-link" data-action="manage-mine">Gérer mon rendez-vous (annuler ou changer de créneau)</button>' +
         '<div style="margin-top:26px"><button class="btn-back" data-action="restart">Prendre un autre rendez-vous</button></div>' +
         "</div>";
+    }
+
+    // "Manage my booking": reached from the confirmation email, from Stripe
+    // after paying, or from the confirmation screen.
+    function renderManage() {
+      var m = st.manage;
+      var money2 = function (v) { return moneyWas(v, v); };
+      var top = msg() + (st.notice ? '<div class="booking-msg info">' + esc(st.notice) + "</div>" : "");
+      var box = function (icon, title, text, extra) {
+        return top + '<div class="confirm-box"><div class="confirm-icon">' + icon + "</div>" +
+          '<div class="confirm-title">' + title + "</div>" +
+          '<p class="confirm-text">' + text + "</p>" + (extra || "") + "</div>";
+      };
+      var again = '<button class="btn-submit" style="max-width:280px;margin:0 auto" data-action="restart">Prendre un rendez-vous</button>';
+
+      if (m.status === "pending") {
+        return box('<span class="spinner" style="border-color:rgba(201,162,39,.3);border-top-color:var(--gold);width:26px;height:26px;margin:0"></span>',
+          "Enregistrement de votre carte…", "Nous attendons la confirmation de Stripe. Cette page se met à jour toute seule.");
+      }
+      if (m.status === "expired" || (st.abandoned && m.status === "cancelled")) {
+        return box("✕", "Réservation non finalisée",
+          "La carte n'a pas été enregistrée : le créneau n'est pas réservé.", again);
+      }
+      if (m.status === "cancelled") {
+        return box("✕", "Rendez-vous annulé", "Le créneau a été libéré. Aucun montant ne sera débité.", again);
+      }
+      if (m.status === "noshow") {
+        return box("!", "Absence constatée",
+          "Ce rendez-vous n'a pas été honoré : " + money2(m.noShowFee) + " ont été débités, comme prévu lors de la réservation.", again);
+      }
+
+      // Confirmed
+      var rows = '<div class="summary">' +
+        '<div class="summary-row"><span>Prestation</span><span>' + esc(m.service) + "</span></div>" +
+        '<div class="summary-row"><span>Barbier</span><span>' + esc(m.barber) + "</span></div>" +
+        '<div class="summary-row"><span>Quand</span><span>' + longDate(m.date) + " à " + m.time.replace(":", "h") + "</span></div>" +
+        '<div class="summary-row"><span>Adresse</span><span>11 Rue Dumeril, Amiens</span></div>' +
+        (m.cardSaved ? '<div class="summary-row"><span>Garantie</span><span>Carte enregistrée ✓</span></div>' : "") +
+        '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(m.price) + "</span></div>" +
+        "</div>";
+
+      var title = st.justPaid ? "C'est confirmé !" : "Votre rendez-vous";
+      var lead = st.justPaid
+        ? "Merci " + esc(m.name) + ", votre carte est bien enregistrée (aucun débit). On vous attend chez Luxury Barber."
+        : "Bonjour " + esc(m.name) + ", voici votre rendez-vous.";
+      var out = top + '<div class="confirm-box"><div class="confirm-icon">✓</div>' +
+        '<div class="confirm-title">' + title + "</div>" +
+        '<p class="confirm-text">' + lead + "</p>" + rows;
+
+      if (st.moving) {
+        st.barber = m.barber;
+        out += '<div class="manage-move"><div class="step-title" style="margin-top:22px">Nouveau créneau avec ' + esc(m.barber) + "</div>" +
+          '<div class="step-hint">Choisissez un jour puis un créneau. Le créneau ne peut être changé qu\'une seule fois.</div>' +
+          slotPicker() + "</div>";
+        out += '<div class="manage-actions">' +
+          (st.slot != null && st.date
+            ? '<button class="btn-submit" data-action="move-confirm"' + (st.busy ? " disabled" : "") + ">" +
+              (st.busy ? '<span class="spinner"></span>' : "") + "Confirmer : " + longDate(st.date) + " à " + hhmm(st.slot).replace(":", "h") + "</button>"
+            : "") +
+          '<button class="btn-back" data-action="move-cancel">Garder mon créneau actuel</button></div>';
+        return out + "</div>";
+      }
+
+      if (st.confirmCancel) {
+        out += '<p class="manage-policy" style="font-size:0.92rem;color:var(--text)">Annuler ce rendez-vous ? Le créneau sera libéré et <strong>aucun montant ne sera débité</strong>.</p>' +
+          '<div class="manage-actions">' +
+          '<button class="btn-danger" data-action="cancel-confirm"' + (st.busy ? " disabled" : "") + ">" +
+          (st.busy ? '<span class="spinner"></span>' : "") + "Oui, annuler le rendez-vous</button>" +
+          '<button class="btn-back" data-action="cancel-back">Non, garder mon rendez-vous</button></div>';
+        return out + "</div>";
+      }
+
+      out += '<div class="manage-actions">' +
+        (m.canReschedule ? '<button class="btn-submit" data-action="move-start">Changer de créneau</button>' : "") +
+        (m.canCancel ? '<button class="btn-danger" data-action="cancel-start">Annuler le rendez-vous</button>' : "") +
+        "</div>";
+      var pol = [];
+      if (m.canCancel) pol.push("Annulation gratuite jusqu'à l'heure du rendez-vous.");
+      if (m.cardSaved) pol.push("En cas d'absence sans annulation, " + money2(m.noShowFee) + " (50 % du prix) seront débités sur la carte enregistrée.");
+      if (m.rescheduled) pol.push("Le créneau a déjà été modifié une fois.");
+      else if (!m.canReschedule && m.canCancel) pol.push("Le créneau ne peut plus être changé moins de 24 h avant.");
+      if (pol.length) out += '<p class="manage-policy">' + pol.join(" ") + "</p>";
+      return out + "</div>";
     }
 
     function renderCancelled() {
@@ -2588,7 +2715,8 @@
 
     function render() {
       var html;
-      if (st.cancelled) html = renderCancelled();
+      if (st.manage) html = renderManage();
+      else if (st.cancelled) html = renderCancelled();
       else if (st.result) html = renderConfirmed();
       else {
         html = stepper() + msg();
@@ -2677,11 +2805,19 @@
             }
             return render();
           }
-          res.j.name = st.name;
-          st.result = res.j;
           try {
             localStorage.setItem("lb_last_booking", JSON.stringify({ id: res.j.id, token: res.j.cancelToken }));
           } catch (e) {}
+          if (res.j.pending && res.j.checkoutUrl) {
+            // Card guarantee: the booking is held while the customer saves a
+            // card on Stripe, then Stripe sends them back to ?rdv=…&carte=1.
+            st.busy = true;
+            render();
+            window.location.href = res.j.checkoutUrl;
+            return;
+          }
+          res.j.name = st.name;
+          st.result = res.j;
           render();
           card.scrollIntoView({ behavior: "smooth", block: "center" });
         })
@@ -2708,10 +2844,82 @@
         .catch(function () { st.error = "Connexion impossible."; render(); });
     }
 
+    function loadManage(id, tok, poll) {
+      st.manageAuth = { id: id, tok: tok };
+      return fetch(WORKER + "/api/booking?id=" + encodeURIComponent(id) + "&token=" + encodeURIComponent(tok))
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            st.manage = null;
+            st.error = (res.j && res.j.error) || "Rendez-vous introuvable.";
+            return render();
+          }
+          st.manage = res.j;
+          render();
+          // Back from Stripe before its confirmation reached us: check again.
+          if (res.j.status === "pending" && poll > 0) {
+            setTimeout(function () { loadManage(id, tok, poll - 1); }, 2500);
+          }
+        })
+        .catch(function () { st.error = "Connexion impossible."; render(); });
+    }
+
+    function postManage(path, extra) {
+      var a = st.manageAuth;
+      st.busy = true; st.error = ""; render();
+      return fetch(WORKER + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ id: a.id, token: a.tok }, extra || {}))
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          st.busy = false;
+          if (!res.ok) { st.error = (res.j && res.j.error) || "Opération impossible."; return render(); }
+          return res.j;
+        })
+        .catch(function () { st.busy = false; st.error = "Connexion impossible."; render(); });
+    }
+
     // ── Events ───────────────────────────────────────────────────────────
     card.addEventListener("click", function (e) {
       var t = e.target.closest("[data-service],[data-barber],[data-date],[data-slot],[data-action]");
       if (!t) return;
+
+      if (st.manage) {
+        var ma = t.dataset.action;
+        if (st.moving && t.dataset.date) {
+          st.date = t.dataset.date; st.slot = null; st.error = "";
+          return loadAvailability(st.date);
+        }
+        if (st.moving && t.dataset.slot) {
+          st.slot = Number(t.dataset.slot); st.error = "";
+          return render();
+        }
+        if (ma === "move-start") {
+          st.moving = true; st.confirmCancel = false; st.notice = ""; st.error = "";
+          st.barber = st.manage.barber; st.slot = null; st.date = st.manage.date;
+          return loadAvailability(st.date);
+        }
+        if (ma === "move-cancel") { st.moving = false; st.slot = null; return render(); }
+        if (ma === "move-confirm") {
+          return postManage("/api/reschedule", { date: st.date, slot: st.slot }).then(function (j) {
+            if (!j) return;
+            st.manage = j; st.moving = false; st.slot = null;
+            st.notice = "C'est fait : votre rendez-vous est déplacé au " + longDate(j.date) + " à " + j.time.replace(":", "h") + ". Un email de confirmation vous a été envoyé.";
+            render();
+          });
+        }
+        if (ma === "cancel-start") { st.confirmCancel = true; st.moving = false; st.notice = ""; return render(); }
+        if (ma === "cancel-back") { st.confirmCancel = false; return render(); }
+        if (ma === "cancel-confirm") {
+          return postManage("/api/cancel").then(function (j) {
+            if (!j) return;
+            st.confirmCancel = false;
+            loadManage(st.manageAuth.id, st.manageAuth.tok, 0);
+          });
+        }
+      }
 
       if (t.dataset.service) {
         st.service = t.dataset.service; st.error = ""; st.step = 2;
@@ -2747,13 +2955,16 @@
         st = Object.assign(st, {
           step: 1, service: null, barber: null, date: null, slot: null,
           result: null, cancelled: false, error: "", avail: null,
-          name: "", phone: "", email: "", note: ""
+          name: "", phone: "", email: "", note: "",
+          manage: null, manageAuth: null, moving: false, confirmCancel: false,
+          notice: "", justPaid: false, abandoned: false
         });
         setOfferUrl(null, false);
         return render();
       }
-      if (a === "cancel-mine" && st.result) {
-        return cancelBooking(st.result.id, st.result.cancelToken);
+      if ((a === "cancel-mine" || a === "manage-mine") && st.result) {
+        var r0 = st.result; st.result = null;
+        return loadManage(r0.id, r0.cancelToken, 0);
       }
     });
 
@@ -2881,13 +3092,28 @@
         render();
         scrollToOffer();
       }
-      // Cancellation link from the confirmation email.
-      var id = qs.get("annuler");
+      // Link from a confirmation email (?rdv=… or the older ?annuler=…), or
+      // the return from Stripe (&carte=1 once the card is saved, &abandon=1
+      // if they left the Stripe page). Nothing is cancelled without a click.
+      var id = qs.get("rdv") || qs.get("annuler");
       var tok = qs.get("token");
       if (id && tok) {
+        var paid = !!(qs.get("carte") || qs.get("paye")), left = !!qs.get("abandon");
+        history.replaceState(null, "", location.pathname + "#reserver");
         card.scrollIntoView({ behavior: "smooth", block: "center" });
-        cancelBooking(id, tok);
-        history.replaceState(null, "", location.pathname);
+        st.justPaid = paid;
+        st.abandoned = left;
+        if (left) {
+          // Free the held slot straight away for the next customer.
+          st.manageAuth = { id: id, tok: tok };
+          fetch(WORKER + "/api/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: id, token: tok })
+          }).catch(function () {}).then(function () { loadManage(id, tok, 0); });
+        } else {
+          loadManage(id, tok, paid ? 12 : 0);
+        }
       }
     });
   })();
