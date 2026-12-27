@@ -3419,7 +3419,10 @@
       try {
         var cur = (history.state && history.state.offre) || null;
         if (push && cur === (key || null)) return;
-        history[push ? "pushState" : "replaceState"]({ offre: key || null }, "", location.pathname);
+        // The address shows the open offer (luxurybarber80.fr/?offre=noel), so
+        // it can be copied into an ad; the offer list is plain luxurybarber80.fr/.
+        history[push ? "pushState" : "replaceState"]({ offre: key || null }, "",
+          location.pathname + (key ? "?offre=" + encodeURIComponent(key) : ""));
       } catch (e) {}
     }
 
@@ -3446,11 +3449,10 @@
     window.addEventListener("hashchange", function () { setTimeout(dropHash, 60); });
     window.addEventListener("load", function () { setTimeout(dropHash, 400); });
 
-    // A refresh starts at the top of the home page, not where the visitor
-    // was, and forgets the offer that was open before it.
+    // A refresh starts at the top of the page, not where the visitor was
+    // (or on the offer, when the address has ?offre=…).
     try {
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      if (history.state && history.state.offre) history.replaceState({ offre: null }, "", location.pathname + location.search + location.hash);
     } catch (e) {}
     if (!location.hash && !location.search) window.scrollTo(0, 0);
 
