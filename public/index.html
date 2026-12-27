@@ -37,9 +37,57 @@
     }
 
     /* ── NAV ── */
-    nav {
+    /* Thin offer bar above the menu, as on high-end shop sites. The menu
+       moves down by its height (--tb) while it's shown. */
+    .topbar {
       position: fixed;
       top: 0; left: 0; right: 0;
+      z-index: 101;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #000;
+      border-bottom: 1px solid rgba(201,162,39,0.25);
+      color: var(--text);
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 0 40px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .topbar[hidden] { display: none; }
+    .topbar button {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--gold);
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .topbar .tb-x {
+      position: absolute;
+      right: 10px;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      letter-spacing: 0;
+    }
+    body.has-topbar { --tb: 34px; }
+    @media (max-width: 600px) {
+      .topbar { font-size: 0.64rem; letter-spacing: 0.08em; justify-content: flex-start; padding: 0 34px 0 14px; }
+      .topbar .tb-long { display: none; }
+    }
+
+    nav {
+      position: fixed;
+      top: var(--tb, 0px); left: 0; right: 0;
       z-index: 100;
       display: flex;
       justify-content: space-between;
@@ -146,7 +194,7 @@
     .mobile-menu {
       display: none;
       position: fixed;
-      top: 71px;
+      top: calc(71px + var(--tb, 0px));
       left: 0; right: 0;
       z-index: 99;
       flex-direction: column;
@@ -306,26 +354,25 @@
       }
     }
 
-    /* Hero button straight to the Noël offer: same red card, green glow. */
+    /* Hero button straight to the Noël offer: deep red, quiet and sharp
+       like the other buttons (no glow), so it reads premium. */
     .btn-noel {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: linear-gradient(180deg, #d32f2f 0%, #b71c1c 100%);
-      color: #86efac;
+      background: linear-gradient(180deg, #a3161a 0%, #7d0f12 100%);
+      color: #fff;
       text-decoration: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      padding: 15px 32px;
-      border-radius: 8px;
-      letter-spacing: 0.04em;
-      border: 1px solid rgba(134,239,172,0.6);
-      text-shadow: 0 0 10px rgba(34,197,94,0.75);
-      box-shadow: 0 0 0 1px rgba(34,197,94,0.45), 0 8px 30px -6px rgba(34,197,94,0.65);
-      animation: noel-pulse 2.4s ease-in-out infinite;
-      transition: transform 0.15s;
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 17px 34px;
+      border-radius: 3px;
+      letter-spacing: 0.16em;
+      border: 1px solid rgba(232,200,74,0.45);
+      transition: transform 0.15s, border-color 0.2s;
     }
-    .btn-noel:hover { transform: translateY(-1px); }
+    .btn-noel:hover { transform: translateY(-1px); border-color: var(--gold-light); }
     /* Crossed-out "was" price on the red Christmas cards: light enough to read. */
     .opt-noel .opt-price span[style*="line-through"],
     .offer-detail.is-noel .offer-price s {
@@ -418,10 +465,11 @@
       color: #000;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.95rem;
-      padding: 15px 32px;
-      border-radius: 8px;
-      letter-spacing: 0.04em;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 17px 34px;
+      border-radius: 3px;
+      letter-spacing: 0.16em;
       transition: background 0.2s, transform 0.15s;
     }
 
@@ -435,10 +483,11 @@
       color: var(--gold);
       text-decoration: none;
       font-weight: 500;
-      font-size: 0.95rem;
-      padding: 15px 32px;
-      border-radius: 8px;
-      letter-spacing: 0.04em;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 17px 34px;
+      border-radius: 3px;
+      letter-spacing: 0.16em;
       transition: border-color 0.2s, background 0.2s;
     }
 
@@ -878,6 +927,8 @@
       align-items: flex-start;
     }
 
+    .address-dir { display: inline-block; margin-top: 6px; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); text-decoration: none; }
+    .address-dir:hover { color: var(--gold-light); }
     .address-icon {
       width: 40px;
       height: 40px;
@@ -1806,7 +1857,42 @@
       .btn-back, .btn-submit { width: 100%; }
     }
 
-    /* ── Welcome popup (email for −15 % + free skincare) ── */
+    /* Sections fade up as they come into view (added by script, so nothing
+       stays hidden without JavaScript). */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+    .address-icon svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Footer mailing list (same welcome offer as the popup) */
+    .news {
+      background: var(--dark-2);
+      border-top: 1px solid rgba(201,162,39,0.15);
+      padding: 56px 5%;
+      text-align: center;
+    }
+    .news-title { font-family: 'Playfair Display', serif; font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: 8px; }
+    .news-sub { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 22px; }
+    .news-form { display: flex; gap: 10px; max-width: 480px; margin: 0 auto; }
+    .news-form input {
+      flex: 1;
+      min-width: 0;
+      background: var(--dark-4);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 3px;
+      padding: 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .news-form input:focus { outline: none; border-color: var(--gold); }
+    .news-form .btn-primary { border: 0; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .news-msg { margin-top: 12px; font-size: 0.86rem; color: var(--gold); min-height: 1.2em; }
+    .news-legal { margin-top: 8px; font-size: 0.72rem; color: var(--text-muted); }
+    @media (max-width: 520px) { .news-form { flex-direction: column; } }
+
+    /* ── Welcome popup (email for −10 % + free skincare) ── */
     .welcome-ok {
       display: block;
       margin-top: 8px;
@@ -1978,6 +2064,12 @@
   </svg>
 
   <!-- NAV -->
+  <div class="topbar" id="topbar" hidden>
+    <span>Offre de bienvenue<span class="tb-long"> : −10 % sur votre 1<sup>re</sup> réservation + soin visage offert</span></span>
+    <button type="button" data-wp-open>En profiter</button>
+    <button type="button" class="tb-x" data-tb-close aria-label="Masquer">×</button>
+  </div>
+
   <nav>
     <a class="nav-logo" href="/" aria-label="Luxury Barber — accueil">
       <svg class="nav-logo-mark" viewBox="0 0 200 165" role="img" aria-hidden="true"><use href="#logo-lb-compact"/></svg>
@@ -2269,7 +2361,7 @@
         <div class="address-block">
 
           <div class="address-item">
-            <div class="address-icon">📍</div>
+            <div class="address-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
             <div class="address-content">
               <span class="address-label">Adresse</span>
               <span class="address-value">
@@ -2277,11 +2369,12 @@
                   11 Rue Dumeril<br>80000 Amiens
                 </a>
               </span>
+              <a class="address-dir" href="https://www.google.com/maps/dir/?api=1&amp;destination=11+Rue+Dumeril+80000+Amiens" target="_blank" rel="noopener">Itinéraire →</a>
             </div>
           </div>
 
           <div class="address-item">
-            <div class="address-icon">📅</div>
+            <div class="address-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
             <div class="address-content">
               <span class="address-label">Réservation en ligne</span>
               <span class="address-value">
@@ -2291,7 +2384,7 @@
           </div>
 
           <div class="address-item">
-            <div class="address-icon">📸</div>
+            <div class="address-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6"/></svg></div>
             <div class="address-content">
               <span class="address-label">Instagram</span>
               <span class="address-value">
@@ -2456,7 +2549,7 @@
 
     // Welcome offer (popup signup, first booking): the Worker decides and
     // applies it at booking time; this only shows the same price beforehand.
-    var WELCOME_PCT = 15;
+    var WELCOME_PCT = 10;
     function welcomeOn() {
       var e = String(st.email || "").trim().toLowerCase();
       return !!(st.welcome && st.welcome.eligible && st.welcome.email === e);
@@ -2493,7 +2586,8 @@
     function scrollToEl(el) {
       if (!el) return;
       var nav = document.querySelector("nav");
-      var y = el.getBoundingClientRect().top + window.pageYOffset - ((nav ? nav.offsetHeight : 80) + 12);
+      // Below the fixed menu (and the offer bar above it, when shown).
+      var y = el.getBoundingClientRect().top + window.pageYOffset - ((nav ? nav.getBoundingClientRect().bottom : 80) + 12);
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     }
 
@@ -3341,13 +3435,13 @@
   })();
   </script>
 
-  <!-- WELCOME POPUP: email for −15 % on the first booking + free skincare -->
+  <!-- WELCOME POPUP: email for −10 % on the first booking + free skincare -->
   <div class="wp-overlay" id="welcome-pop" hidden role="dialog" aria-modal="true" aria-labelledby="wp-title">
     <div class="wp-box">
       <button class="wp-close" type="button" data-wp-close aria-label="Fermer">×</button>
       <div id="wp-body">
         <div class="wp-eyebrow">Offre de bienvenue</div>
-        <div class="wp-title" id="wp-title">−15 % sur votre 1<sup>re</sup> réservation</div>
+        <div class="wp-title" id="wp-title">−10 % sur votre 1<sup>re</sup> réservation</div>
         <div class="wp-gift">+ un soin visage offert</div>
         <p class="wp-text">Laissez votre email : l'offre s'applique automatiquement quand vous réservez en ligne avec cette adresse.</p>
         <form class="wp-form" id="wp-form" novalidate>
@@ -3377,16 +3471,29 @@
     };
     var qs = new URLSearchParams(location.search);
     var seen = store.get(KEY);
-    // Closed: ask again after 14 days. Signed up: never again.
-    if (seen === "done" || (seen && Date.now() - Number(seen) < 14 * 86400000)) return;
-    if (qs.get("rdv") || qs.get("annuler") || qs.get("offre")) return;
+    // Opens by itself only once: closed, ask again after 14 days; signed up,
+    // never. The top bar and the footer form stay available.
+    var auto = !(seen === "done" || (seen && Date.now() - Number(seen) < 14 * 86400000)) &&
+      !(qs.get("rdv") || qs.get("annuler") || qs.get("offre"));
 
     var started = false, shown = false, timer = null;
     var bookingCard = document.getElementById("booking-card");
     if (bookingCard) bookingCard.addEventListener("click", function () { started = true; });
 
-    function open() {
-      if (shown || started) return;
+    // Offer bar at the top until they sign up or close it.
+    var bar = document.getElementById("topbar");
+    function hideBar() { if (bar) bar.hidden = true; document.body.classList.remove("has-topbar"); }
+    if (bar && seen !== "done" && store.get("lb_tb") !== "closed") {
+      bar.hidden = false;
+      document.body.classList.add("has-topbar");
+      bar.addEventListener("click", function (e) {
+        if (e.target.closest("[data-tb-close]")) { hideBar(); store.set("lb_tb", "closed"); }
+        else if (e.target.closest("[data-wp-open]")) open(true);
+      });
+    }
+
+    function open(force) {
+      if (!force && (shown || started)) return;
       shown = true;
       clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
@@ -3405,8 +3512,45 @@
       var h = document.documentElement.scrollHeight - window.innerHeight;
       if (h > 0 && window.pageYOffset / h > 0.5) open();
     }
-    timer = setTimeout(open, 12000);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (auto) {
+      timer = setTimeout(open, 12000);
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+
+    // Shared by the popup and the footer form.
+    function subscribe(email) {
+      return fetch(WORKER + "/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, consent: true, website: (document.getElementById("wp-website") || {}).value || "" })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error((res.j && res.j.error) || "");
+          store.set(KEY, "done");
+          store.set("lb_sub_email", email);
+          hideBar();
+          window.dispatchEvent(new CustomEvent("lb:subscribed", { detail: { email: email } }));
+          return res.j;
+        });
+    }
+
+    // The footer form comes later in the page, so listen on the document.
+    document.addEventListener("submit", function (e) {
+      if (!e.target || e.target.id !== "news-form") return;
+      e.preventDefault();
+      var msg = document.getElementById("news-msg");
+      var email = document.getElementById("news-email").value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email)) { msg.textContent = "Merci d'indiquer un email valide."; return; }
+      msg.textContent = "Envoi…";
+      subscribe(email).then(function (j) {
+        msg.textContent = j.eligible
+          ? "C'est noté : réservez avec cette adresse, l'offre s'applique automatiquement."
+          : "Merci, vous êtes inscrit à nos actualités.";
+      }).catch(function (e2) {
+        msg.textContent = (e2 && e2.message) || "Connexion impossible. Réessayez dans un instant.";
+      });
+    });
 
     pop.addEventListener("click", function (e) {
       if (e.target === pop || e.target.closest("[data-wp-close]")) close();
@@ -3428,22 +3572,13 @@
       err.textContent = "";
       btn.disabled = true;
       btn.textContent = "Envoi…";
-      fetch(WORKER + "/api/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, consent: true, website: document.getElementById("wp-website").value })
-      })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok) throw new Error((res.j && res.j.error) || "");
-          store.set(KEY, "done");
-          store.set("lb_sub_email", email);
-          window.dispatchEvent(new CustomEvent("lb:subscribed", { detail: { email: email } }));
-          document.getElementById("wp-body").innerHTML = res.j.eligible
+      subscribe(email)
+        .then(function (j) {
+          document.getElementById("wp-body").innerHTML = j.eligible
             ? '<div class="wp-eyebrow">C\'est noté</div>' +
               '<div class="wp-title" id="wp-title">Votre offre vous attend</div>' +
               '<p class="wp-text">Réservez en ligne avec <strong>' + email.replace(/[<>&"]/g, "") + '</strong> : ' +
-              "les −15 % et le soin visage offert s'appliquent automatiquement. Un email de bienvenue est en route.</p>" +
+              "les −10 % et le soin visage offert s'appliquent automatiquement. Un email de bienvenue est en route.</p>" +
               '<button class="btn-primary" type="button" data-wp-book style="width:100%;justify-content:center;border:0;cursor:pointer;font-family:inherit">Réserver maintenant</button>'
             : '<div class="wp-eyebrow">Merci !</div>' +
               '<div class="wp-title" id="wp-title">Vous êtes inscrit</div>' +
@@ -3458,6 +3593,37 @@
     });
   })();
   </script>
+
+  <script>
+  // Fade sections up as they scroll into view.
+  (function () {
+    if (!("IntersectionObserver" in window)) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var els = document.querySelectorAll("section:not(.hero):not(#reserver) > *, .rating-section .rating-inner");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    els.forEach(function (el) {
+      if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen
+      el.classList.add("reveal");
+      io.observe(el);
+    });
+  })();
+  </script>
+
+  <!-- MAILING LIST -->
+  <div class="news">
+    <div class="news-title">−10 % sur votre première réservation</div>
+    <p class="news-sub">+ un soin visage offert. Laissez votre email, l'offre s'applique automatiquement en réservant en ligne.</p>
+    <form class="news-form" id="news-form" novalidate>
+      <input type="email" id="news-email" autocomplete="email" maxlength="120" placeholder="vous@exemple.fr" aria-label="Votre email">
+      <button class="btn-primary" type="submit">Recevoir l'offre</button>
+    </form>
+    <div class="news-msg" id="news-msg" aria-live="polite"></div>
+    <div class="news-legal">En vous inscrivant, vous acceptez de recevoir nos offres par email. Désinscription en un clic.</div>
+  </div>
 
   <!-- FOOTER -->
   <footer>
