@@ -927,6 +927,18 @@
       align-items: flex-start;
     }
 
+    .opt-save.opt-welcome { background: rgba(232,200,74,0.16); border-color: rgba(232,200,74,0.55); color: var(--gold-light); font-weight: 600; }
+    .welcome-no { display: block; margin-top: 8px; font-size: 0.82rem; color: #f0b4a8; }
+    .wp-example { margin: -4px 0 14px; font-size: 0.92rem; color: var(--text-muted); }
+    .wp-example b { color: var(--gold-light); font-size: 1.05rem; }
+    .wp-example s { margin: 0 4px; }
+    .wp-prices { list-style: none; padding: 0; margin: 4px 0 16px; text-align: left; border-top: 1px solid rgba(255,255,255,0.08); }
+    .wp-prices li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.92rem; }
+    .wp-prices .p { white-space: nowrap; }
+    .wp-prices s { color: var(--text-muted); font-size: 0.82rem; margin-right: 6px; }
+    .wp-prices b { color: var(--gold-light); }
+    .wp-prices em { display: block; font-style: normal; font-size: 0.74rem; color: var(--gold); text-align: right; }
+    .topbar.active { background: linear-gradient(90deg, #1a1405, #2a2008, #1a1405); color: var(--gold-light); }
     .address-dir { display: inline-block; margin-top: 6px; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); text-decoration: none; }
     .address-dir:hover { color: var(--gold-light); }
     .address-icon {
@@ -2130,7 +2142,6 @@
         <span class="section-label">Nos prestations</span>
         <h2 class="section-title">Tarifs simples,<br>résultats impeccables</h2>
         <p class="section-subtitle" style="margin: 0 auto;">Choisissez votre prestation, votre barbier et votre créneau. Confirmation immédiate.</p>
-        <p class="tarifs-note">Ces tarifs sont réservés aux rendez-vous pris <strong>directement sur ce site</strong>. Sur Planity ou sans rendez-vous, le tarif normal s'applique.</p>
       </div>
 
       <div class="booking-card" id="booking-card">
@@ -2551,29 +2562,70 @@
     // Welcome offer (popup signup, first booking): the Worker decides and
     // applies it at booking time; this only shows the same price beforehand.
     var WELCOME_PCT = 10;
+    function welcomePrice(p) { return Math.round(Number(p) * (100 - WELCOME_PCT)) / 100; }
+    function telKey(p) { var d = String(p || "").replace(/\D/g, ""); return d.length >= 9 ? d.slice(-9) : ""; }
+    // Details step: the offer applies to the email + phone typed there.
     function welcomeOn() {
       var e = String(st.email || "").trim().toLowerCase();
       return !!(st.welcome && st.welcome.eligible && st.welcome.email === e);
     }
+    // Offer activated in this browser (popup / footer form), checked with the
+    // Worker on every visit. Until the details step, prices show it.
+    st.offer = null;
+    function offerOn() {
+      if (st.step === 3 && st.welcome && st.welcome.done) return welcomeOn();
+      return !!(st.offer && st.offer.eligible);
+    }
     function finalPrice() {
       var s = svc();
       if (!s) return 0;
-      return welcomeOn() ? Math.round(Number(s.price) * (100 - WELCOME_PCT)) / 100 : s.price;
+      return welcomeOn() ? welcomePrice(s.price) : s.price;
     }
-    function checkWelcome(email) {
+    function checkWelcome(email, phone) {
       var e = String(email || "").trim().toLowerCase();
+      var t = telKey(phone);
       if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(e)) return;
-      if (st.welcome && st.welcome.email === e) return;
-      st.welcome = { email: e, eligible: false };
-      fetch(WORKER + "/api/welcome?email=" + encodeURIComponent(e))
+      if (st.welcome && st.welcome.email === e && st.welcome.tel === t) return;
+      // Same email, new phone: keep showing the last answer until the new one
+      // comes back, so the form isn't redrawn under the visitor's click.
+      var keep = st.welcome && st.welcome.email === e ? st.welcome : null;
+      st.welcome = { email: e, tel: t, eligible: keep ? keep.eligible : false, done: keep ? keep.done : false };
+      fetch(WORKER + "/api/welcome?email=" + encodeURIComponent(e) + (t ? "&phone=" + t : ""))
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
-          if (!j || !st.welcome || st.welcome.email !== e) return;
+          if (!j || !st.welcome || st.welcome.email !== e || st.welcome.tel !== t) return;
+          var changed = st.welcome.eligible !== !!j.eligible || !st.welcome.done;
           st.welcome.eligible = !!j.eligible;
-          if (j.eligible && st.step === 3 && !st.result && !st.manage) keepFieldsAndRender();
+          st.welcome.done = true;
+          if (changed && st.step === 3 && !st.result && !st.manage && !st.busy) keepFieldsAndRender();
         })
         .catch(function () {});
     }
+    function checkOffer(email) {
+      var e = String(email || "").trim().toLowerCase();
+      if (!e) return;
+      fetch(WORKER + "/api/welcome?email=" + encodeURIComponent(e))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j) setOffer(e, !!j.eligible); })
+        .catch(function () {});
+    }
+    function setOffer(email, eligible) {
+      var was = offerOn();
+      st.offer = { email: email, eligible: eligible };
+      window.dispatchEvent(new CustomEvent("lb:offer", { detail: st.offer }));
+      if (offerOn() === was || st.result || st.manage) return;
+      if (st.step === 3) keepFieldsAndRender(); else render();
+    }
+    // For the popup: a few services with their price before / after.
+    window.lbOfferPrices = function () {
+      var out = [];
+      if (!st.config || !st.config.services) return out;
+      orderedServiceKeys().forEach(function (k) {
+        var s = st.config.services[k];
+        if (s && s.price > 0) out.push({ key: k, label: s.label, price: s.price, now: welcomePrice(s.price), was: money(s.price), nowTxt: money(welcomePrice(s.price)), save: money(Math.round((s.price - welcomePrice(s.price)) * 100) / 100) });
+      });
+      return out;
+    };
     // Re-render the details step without losing what's being typed.
     function keepFieldsAndRender() {
       ["name", "phone", "email", "note", "skin"].forEach(function (k) {
@@ -2683,10 +2735,15 @@
           '<span class="opt-body">' +
             '<span class="opt-name">' + esc(s.label) + "</span>" +
             (s.desc ? '<span class="opt-desc">' + esc(s.desc) + "</span>" : "") +
-            '<span class="opt-price">' + money(s.price) +
-            (s.planity ? ' <span style="text-decoration:line-through;color:var(--text-muted);font-weight:400;font-size:0.8rem">' + moneyWas(s.planity, s.price) + "</span>" : "") +
-            "</span>" +
-            (save > 0 ? '<span class="opt-save">Économisez ' + money(save) + " en réservant ici</span>" : "") +
+            (offerOn()
+              ? '<span class="opt-price">' + money(welcomePrice(s.price)) +
+                ' <span style="text-decoration:line-through;color:var(--text-muted);font-weight:400;font-size:0.8rem">' + moneyWas(s.price, welcomePrice(s.price)) + "</span>" +
+                "</span>" +
+                '<span class="opt-save opt-welcome">−' + WELCOME_PCT + " % : " + money(Math.round((s.price - welcomePrice(s.price)) * 100) / 100) + " d'économie + soin visage offert</span>"
+              : '<span class="opt-price">' + money(s.price) +
+                (s.planity ? ' <span style="text-decoration:line-through;color:var(--text-muted);font-weight:400;font-size:0.8rem">' + moneyWas(s.planity, s.price) + "</span>" : "") +
+                "</span>" +
+                (save > 0 ? '<span class="opt-save">Économisez ' + money(save) + " en réservant ici</span>" : "")) +
             '<span class="opt-more">Voir l\'offre →</span>' +
           "</span>" +
           "</button>";
@@ -2729,15 +2786,19 @@
             '<div class="offer-kicker">Votre prestation</div>' +
             '<h3 class="offer-name">' + esc(s.label) + "</h3>" +
             '<div class="offer-pricerow">' +
-              '<span class="offer-price">' + money(s.price) +
-                (s.planity ? "<s>" + moneyWas(s.planity, s.price) + "</s>" : "") + "</span>" +
+              (offerOn()
+                ? '<span class="offer-price">' + money(welcomePrice(s.price)) + "<s>" + moneyWas(s.price, welcomePrice(s.price)) + "</s></span>"
+                : '<span class="offer-price">' + money(s.price) +
+                  (s.planity ? "<s>" + moneyWas(s.planity, s.price) + "</s>" : "") + "</span>") +
               '<span class="offer-meta">' + durationLabel(s.duration) + " · à régler sur place" + "</span>" +
             "</div>" +
             (s.desc ? '<p class="offer-desc">' + esc(s.desc) + "</p>" : "") +
             (items.length
               ? '<ul class="offer-includes">' + items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>"
               : "") +
-            (save > 0 ? '<span class="opt-save">Économisez ' + money(save) + " en réservant ici</span>" : "") +
+            (offerOn()
+              ? '<span class="opt-save opt-welcome">Offre bienvenue −' + WELCOME_PCT + " % : " + money(Math.round((s.price - welcomePrice(s.price)) * 100) / 100) + " d'économie + soin visage offert</span>"
+              : (save > 0 ? '<span class="opt-save">Économisez ' + money(save) + " en réservant ici</span>" : "")) +
           "</div>" +
         "</div>";
 
@@ -2843,7 +2904,11 @@
         '<input id="bk-email" type="email" autocomplete="email" maxlength="120" placeholder="vous@exemple.fr" value="' + esc(st.email || "") + '">' +
         '<span class="field-hint">Pour recevoir votre confirmation et pouvoir annuler en un clic. ' +
         'Vous recevrez aussi nos actualités du salon — désinscription en un clic à tout moment.</span>' +
-        (welcomeOn() ? '<span class="welcome-ok">Offre bienvenue appliquée : −' + WELCOME_PCT + ' % + soin visage offert</span>' : "") +
+        (welcomeOn() ? '<span class="welcome-ok">Offre bienvenue appliquée : −' + WELCOME_PCT + ' % + soin visage offert</span>'
+          : (st.offer && st.offer.eligible && st.welcome && st.welcome.done && !st.welcome.eligible
+            ? '<span class="welcome-no">Offre de bienvenue non applicable : elle est réservée à une première réservation, et cet email ou ce numéro a déjà réservé chez nous' +
+              (st.offer.email !== String(st.email || "").trim().toLowerCase() ? " (ou n'est pas l'adresse inscrite : " + esc(st.offer.email) + ")" : "") + ".</span>"
+            : "")) +
         "</div>" +
         skinField +
         '<div class="booking-field"><label for="bk-note">Une précision ? (facultatif)</label>' +
@@ -2997,7 +3062,7 @@
         else html += renderDetails();
       }
       card.innerHTML = html;
-      if (st.step === 3 && !st.result && !st.manage && st.email) checkWelcome(st.email);
+      if (st.step === 3 && !st.result && !st.manage && st.email) checkWelcome(st.email, st.phone);
     }
 
     // ── Data ─────────────────────────────────────────────────────────────
@@ -3157,11 +3222,11 @@
     // ── Events ───────────────────────────────────────────────────────────
     // Email typed in the booking form: check the welcome offer for it.
     card.addEventListener("change", function (e) {
-      if (!e.target || e.target.id !== "bk-email") return;
+      if (!e.target || (e.target.id !== "bk-email" && e.target.id !== "bk-phone")) return;
       var before = welcomeOn();
-      st.email = e.target.value;
+      st[e.target.id === "bk-email" ? "email" : "phone"] = e.target.value;
       if (welcomeOn() !== before) keepFieldsAndRender();
-      checkWelcome(st.email);
+      checkWelcome(st.email, st.phone);
     });
 
     // Signed up through the popup: prefill the booking email with it.
@@ -3172,8 +3237,10 @@
     }
     try { useSubscribedEmail(localStorage.getItem("lb_sub_email") || ""); } catch (e) {}
     window.addEventListener("lb:subscribed", function (e) {
+      var d = e.detail || {};
       st.welcome = null;
-      useSubscribedEmail(e.detail && e.detail.email);
+      useSubscribedEmail(d.email);
+      setOffer(String(d.email || "").toLowerCase(), !!d.eligible);
     });
 
     card.addEventListener("click", function (e) {
@@ -3391,6 +3458,7 @@
     render();
     loadConfig().then(function () {
       render();
+      try { checkOffer(localStorage.getItem("lb_sub_email")); } catch (e) {}
       renderGallery();
       renderProducts();
       var qs = new URLSearchParams(location.search);
@@ -3441,6 +3509,7 @@
         <div class="wp-eyebrow">Offre de bienvenue</div>
         <div class="wp-title" id="wp-title">−10 % <span class="wp-plus">+ soin visage offert</span></div>
         <div class="wp-gift">sur votre 1<sup>re</sup> réservation</div>
+        <div class="wp-example" id="wp-example"></div>
         <p class="wp-text">Laissez votre email : l'offre s'applique automatiquement quand vous réservez en ligne avec cette adresse.</p>
         <form class="wp-form" id="wp-form" novalidate>
           <div class="wp-err" id="wp-err" aria-live="polite"></div>
@@ -3455,7 +3524,7 @@
   </div>
 
   <script>
-  // Welcome popup: shows once per visitor (12 s in, or halfway down the page),
+  // Welcome popup: shows once per visitor (6 s in, or halfway down the page),
   // never on a link from an email or once they've started booking. The
   // Worker sends the welcome email; the booking form picks the email up.
   (function () {
@@ -3481,18 +3550,65 @@
     // Offer bar at the top until they sign up or close it.
     var bar = document.getElementById("topbar");
     function hideBar() { if (bar) bar.hidden = true; document.body.classList.remove("has-topbar"); }
+    if (bar) bar.addEventListener("click", function (e) {
+      if (e.target.closest("[data-tb-close]")) { hideBar(); if (!bar.classList.contains("active")) store.set("lb_tb", "closed"); }
+      else if (e.target.closest("[data-wp-open]")) open(true);
+      else if (e.target.closest("[data-tb-book]")) goBook();
+    });
     if (bar && seen !== "done" && store.get("lb_tb") !== "closed") {
       bar.hidden = false;
       document.body.classList.add("has-topbar");
-      bar.addEventListener("click", function (e) {
-        if (e.target.closest("[data-tb-close]")) { hideBar(); store.set("lb_tb", "closed"); }
-        else if (e.target.closest("[data-wp-open]")) open(true);
-      });
     }
+    function goBook() {
+      var sec = document.getElementById("reserver");
+      if (!sec) return;
+      var nav = document.querySelector("nav");
+      var y = sec.getBoundingClientRect().top + window.pageYOffset - ((nav ? nav.getBoundingClientRect().bottom : 80) + 12);
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }
+
+    // "Cheveux 18 € → 16,20 €" so they see the saving before signing up.
+    function fillExample() {
+      var ex = document.getElementById("wp-example");
+      var list = window.lbOfferPrices ? window.lbOfferPrices() : [];
+      if (!ex || !list.length) return;
+      var pick = list.filter(function (x) { return x.key === "cheveux"; })[0] || list[0];
+      ex.innerHTML = "Ex. : " + esc(pick.label) + " <s>" + pick.was + "</s> → <b>" + pick.nowTxt + "</b>";
+    }
+    function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+    // Offer active: say it on screen, with the new prices.
+    function activeHtml(email, already) {
+      var list = (window.lbOfferPrices ? window.lbOfferPrices() : []).slice(0, 5);
+      return '<div class="wp-eyebrow">' + (already ? "Déjà inscrit · offre toujours valable" : "Offre activée") + "</div>" +
+        '<div class="wp-title" id="wp-title">−10 % <span class="wp-plus">+ soin visage offert</span></div>' +
+        '<div class="wp-gift">Vos prix sur ce site, dès maintenant :</div>' +
+        (list.length
+          ? '<ul class="wp-prices">' + list.map(function (x) {
+              return "<li><span>" + esc(x.label) + '</span><span class="p"><s>' + x.was + "</s><b>" + x.nowTxt + "</b><em>−" + x.save + "</em></span></li>";
+            }).join("") + "</ul>"
+          : "") +
+        '<p class="wp-text">Réservez en ligne avec <strong>' + esc(email) + "</strong> : la réduction est déjà appliquée, et le soin visage vous attend au salon.</p>" +
+        '<button class="btn-primary" type="button" data-wp-book style="width:100%;justify-content:center;border:0;cursor:pointer;font-family:inherit">Réserver avec −10 %</button>';
+    }
+
+    // Top bar once the offer is active.
+    window.addEventListener("lb:offer", function (e) {
+      var d = e.detail || {};
+      if (!bar) return;
+      if (!d.eligible) { hideBar(); return; }
+      bar.classList.add("active");
+      bar.innerHTML = '<span>Offre active<span class="tb-long"> : −10 % + soin visage offert, prix déjà réduits</span></span>' +
+        '<button type="button" data-tb-book>Réserver</button>' +
+        '<button type="button" class="tb-x" data-tb-close aria-label="Masquer">×</button>';
+      bar.hidden = false;
+      document.body.classList.add("has-topbar");
+    });
 
     function open(force) {
       if (!force && (shown || started)) return;
       shown = true;
+      fillExample();
       clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
       pop.hidden = false;
@@ -3511,7 +3627,7 @@
       if (h > 0 && window.pageYOffset / h > 0.5) open();
     }
     if (auto) {
-      timer = setTimeout(open, 12000);
+      timer = setTimeout(open, 6000);
       window.addEventListener("scroll", onScroll, { passive: true });
     }
 
@@ -3527,8 +3643,8 @@
           if (!res.ok) throw new Error((res.j && res.j.error) || "");
           store.set(KEY, "done");
           store.set("lb_sub_email", email);
-          hideBar();
-          window.dispatchEvent(new CustomEvent("lb:subscribed", { detail: { email: email } }));
+          if (!res.j.eligible) hideBar();
+          window.dispatchEvent(new CustomEvent("lb:subscribed", { detail: { email: email, eligible: !!res.j.eligible } }));
           return res.j;
         });
     }
@@ -3542,9 +3658,17 @@
       if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email)) { msg.textContent = "Merci d'indiquer un email valide."; return; }
       msg.textContent = "Envoi…";
       subscribe(email).then(function (j) {
-        msg.textContent = j.eligible
-          ? "C'est noté : réservez avec cette adresse, l'offre s'applique automatiquement."
-          : "Merci, vous êtes inscrit à nos actualités.";
+        if (j.eligible) {
+          // Show it on screen right away, with the new prices.
+          shown = true; started = false;
+          document.getElementById("wp-body").innerHTML = activeHtml(email, j.already);
+          open(true);
+          msg.textContent = "Offre activée : les prix du site sont mis à jour.";
+        } else {
+          msg.textContent = j.already
+            ? "Cette adresse est déjà inscrite. L'offre de bienvenue est réservée à une première réservation."
+            : "Merci, vous êtes inscrit. L'offre de bienvenue est réservée à une première réservation chez nous.";
+        }
       }).catch(function (e2) {
         msg.textContent = (e2 && e2.message) || "Connexion impossible. Réessayez dans un instant.";
       });
@@ -3573,14 +3697,11 @@
       subscribe(email)
         .then(function (j) {
           document.getElementById("wp-body").innerHTML = j.eligible
-            ? '<div class="wp-eyebrow">C\'est noté</div>' +
-              '<div class="wp-title" id="wp-title">Votre offre vous attend</div>' +
-              '<p class="wp-text">Réservez en ligne avec <strong>' + email.replace(/[<>&"]/g, "") + '</strong> : ' +
-              "les −10 % et le soin visage offert s'appliquent automatiquement. Un email de bienvenue est en route.</p>" +
-              '<button class="btn-primary" type="button" data-wp-book style="width:100%;justify-content:center;border:0;cursor:pointer;font-family:inherit">Réserver maintenant</button>'
-            : '<div class="wp-eyebrow">Merci !</div>' +
-              '<div class="wp-title" id="wp-title">Vous êtes inscrit</div>' +
-              "<p class=\"wp-text\">Vous recevrez nos actualités. L'offre de bienvenue est réservée à une première réservation chez nous — merci pour votre fidélité !</p>" +
+            ? activeHtml(email, j.already)
+            : '<div class="wp-eyebrow">' + (j.already ? "Adresse déjà inscrite" : "Merci !") + "</div>" +
+              '<div class="wp-title" id="wp-title">Offre déjà utilisée</div>' +
+              "<p class=\"wp-text\">L'offre de bienvenue est réservée à une première réservation, une seule fois par personne. " +
+              "Cette adresse a déjà réservé chez nous : merci pour votre fidélité !</p>" +
               '<button class="wp-later" type="button" data-wp-close>Fermer</button>';
         })
         .catch(function (e2) {
