@@ -353,6 +353,32 @@
       margin-bottom: 32px;
     }
 
+    .hero-rating {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 36px;
+      padding: 8px 16px;
+      border-radius: 100px;
+      background: rgba(13,13,13,0.55);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      font-size: 0.88rem;
+      text-decoration: none;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s;
+    }
+    .hero-rating:hover { border-color: rgba(201,162,39,0.6); }
+    .hero-rating strong { color: var(--gold-light); font-weight: 600; }
+    .hr-stars { color: var(--gold); letter-spacing: 2px; }
+    .hr-half {
+      background: linear-gradient(90deg, var(--gold) 40%, rgba(255,255,255,0.25) 40%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hr-sep { color: var(--text-muted); }
     .hero-badge::before { content: '✦'; font-size: 0.7rem; }
 
     .hero h1 {
@@ -372,7 +398,7 @@
       font-size: clamp(1rem, 2.5vw, 1.25rem);
       color: var(--text-muted);
       font-weight: 300;
-      margin-bottom: 48px;
+      margin-bottom: 22px;
       letter-spacing: 0.04em;
     }
 
@@ -1779,6 +1805,103 @@
       .booking-actions { flex-direction: column-reverse; }
       .btn-back, .btn-submit { width: 100%; }
     }
+
+    /* ── Welcome popup (email for −15 % + free skincare) ── */
+    .welcome-ok {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+    .wp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0,0,0,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .wp-overlay.open { opacity: 1; }
+    .wp-overlay[hidden] { display: none; }
+    .wp-box {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: var(--dark-2);
+      border: 1px solid rgba(201,162,39,0.4);
+      border-radius: 16px;
+      padding: 30px 26px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      transform: translateY(12px);
+      transition: transform 0.25s;
+    }
+    .wp-overlay.open .wp-box { transform: none; }
+    .wp-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: none;
+      border: 0;
+      color: var(--text-muted);
+      font-size: 1.6rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 6px;
+    }
+    .wp-close:hover { color: var(--text); }
+    .wp-eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .wp-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .wp-gift { color: var(--gold-light); font-weight: 600; margin-bottom: 14px; }
+    .wp-text { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 18px; }
+    .wp-form input[type=email] {
+      width: 100%;
+      background: var(--dark-4);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 13px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    .wp-form input[type=email]:focus { outline: none; border-color: var(--gold); }
+    .wp-form .btn-primary { width: 100%; justify-content: center; border: 0; cursor: pointer; font-family: inherit; }
+    .wp-form .btn-primary[disabled] { opacity: 0.6; cursor: default; }
+    .wp-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .wp-legal { font-size: 0.72rem; color: var(--text-muted); margin-top: 12px; line-height: 1.45; }
+    .wp-err { color: #e57373; font-size: 0.84rem; margin-bottom: 8px; min-height: 0; }
+    .wp-later {
+      background: none;
+      border: 0;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    @media (max-width: 600px) {
+      .wp-overlay { align-items: flex-end; padding: 0; }
+      .wp-box { max-width: none; border-radius: 16px 16px 0 0; padding-bottom: 30px; }
+      .wp-title { font-size: 1.5rem; }
+    }
   </style>
 </head>
 <body>
@@ -1856,7 +1979,7 @@
 
   <!-- NAV -->
   <nav>
-    <a class="nav-logo" href="#" aria-label="Luxury Barber — accueil">
+    <a class="nav-logo" href="/" aria-label="Luxury Barber — accueil">
       <svg class="nav-logo-mark" viewBox="0 0 200 165" role="img" aria-hidden="true"><use href="#logo-lb-compact"/></svg>
     </a>
     <ul class="nav-links">
@@ -1883,7 +2006,7 @@
     <a href="#galerie">Réalisations</a>
     <a href="#avis">Avis</a>
     <a href="#infos">Infos</a>
-    <a href="#reserver" class="mobile-cta">📅 Prendre rendez-vous</a>
+    <a href="#reserver" class="mobile-cta">Prendre rendez-vous</a>
   </div>
 
   <!-- HERO -->
@@ -1895,10 +2018,13 @@
       <div class="hero-badge">Barbier à Amiens</div>
       <h1>Luxury<br><span>Barber</span></h1>
       <p class="hero-sub">Expertise. Précision. Style.</p>
+      <a class="hero-rating" href="#avis" aria-label="Note Google 4,4 sur 5, 69 avis">
+        <span class="hr-stars" aria-hidden="true">★★★★<span class="hr-half">★</span></span>
+        <strong>4,4</strong><span class="hr-sep">·</span>69 avis Google
+      </a>
       <div class="hero-actions">
-        <a href="/?offre=noel" class="btn-noel" data-book-service="noel">🎄 Offre Noël</a>
+        <a href="/?offre=noel" class="btn-noel" data-book-service="noel">Offre Noël</a>
         <a href="#reserver" class="btn-primary">Prendre rendez-vous</a>
-        <a href="#reserver" class="btn-outline">Voir les tarifs</a>
       </div>
     </div>
     <div class="hero-scroll">Découvrir</div>
@@ -1933,7 +2059,7 @@
   <div class="rating-section">
     <div class="rating-inner">
       <div class="rating-score">
-        <div class="rating-number">4.3</div>
+        <div class="rating-number">4.4</div>
         <div class="stars">
           <span class="star">★</span>
           <span class="star">★</span>
@@ -2328,17 +2454,54 @@
       return st.service ? st.config.services[st.service] : null;
     }
 
+    // Welcome offer (popup signup, first booking): the Worker decides and
+    // applies it at booking time; this only shows the same price beforehand.
+    var WELCOME_PCT = 15;
+    function welcomeOn() {
+      var e = String(st.email || "").trim().toLowerCase();
+      return !!(st.welcome && st.welcome.eligible && st.welcome.email === e);
+    }
+    function finalPrice() {
+      var s = svc();
+      if (!s) return 0;
+      return welcomeOn() ? Math.round(Number(s.price) * (100 - WELCOME_PCT)) / 100 : s.price;
+    }
+    function checkWelcome(email) {
+      var e = String(email || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(e)) return;
+      if (st.welcome && st.welcome.email === e) return;
+      st.welcome = { email: e, eligible: false };
+      fetch(WORKER + "/api/welcome?email=" + encodeURIComponent(e))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !st.welcome || st.welcome.email !== e) return;
+          st.welcome.eligible = !!j.eligible;
+          if (j.eligible && st.step === 3 && !st.result && !st.manage) keepFieldsAndRender();
+        })
+        .catch(function () {});
+    }
+    // Re-render the details step without losing what's being typed.
+    function keepFieldsAndRender() {
+      ["name", "phone", "email", "note", "skin"].forEach(function (k) {
+        var el = document.getElementById("bk-" + k);
+        if (el) st[k === "skin" ? "skinType" : k] = el.value;
+      });
+      render();
+    }
+
     // Scrolls so `el` sits just under the fixed nav bar.
     function scrollToEl(el) {
       if (!el) return;
-      var y = el.getBoundingClientRect().top + window.pageYOffset - 90;
+      var nav = document.querySelector("nav");
+      var y = el.getBoundingClientRect().top + window.pageYOffset - ((nav ? nav.offsetHeight : 80) + 12);
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     }
 
     // Offer page: start at the "Voir toutes les offres" link so the offer
     // and the barber choice fit on screen; the step tracker sits just above.
+    // Offer page: the booking card's top (step tracker) sits just under the nav.
     function scrollToOffer() {
-      scrollToEl(card.querySelector(".offer-change") || card);
+      scrollToEl(card);
     }
 
     // ── Rendering ────────────────────────────────────────────────────────
@@ -2378,10 +2541,18 @@
         rows += '<div class="summary-row"><span>' + (NOEL[st.service] ? "Prix normal" : "Tarif Planity") + '</span><span style="text-decoration:line-through;color:var(--text-muted)">' +
           moneyWas(s.planity, s.price) + "</span></div>";
       }
-      rows += '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(s.price) + "</span></div>";
+      var p = finalPrice();
+      if (welcomeOn()) {
+        rows += '<div class="summary-row"><span>Offre bienvenue −' + WELCOME_PCT + ' %</span><span style="text-decoration:line-through;color:var(--text-muted)">' +
+          moneyWas(s.price, p) + "</span></div>";
+      }
+      rows += '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(p) + "</span></div>";
+      if (welcomeOn()) {
+        rows += '<div class="summary-row"><span></span><span style="color:var(--gold);font-size:0.82rem">+ soin visage offert</span></div>';
+      }
       if (showSaving && s.planity) {
         rows += '<div class="summary-row"><span></span><span style="color:var(--gold);font-size:0.82rem">Vous économisez ' +
-          money(s.planity - s.price) + "</span></div>";
+          money(s.planity - p) + "</span></div>";
       }
       return rows + "</div>";
     }
@@ -2414,7 +2585,7 @@
           (FEATURED[key] ? " opt-featured" : "") +
           (NOEL[key] ? " opt-noel" : "");
         out += '<button class="' + classes + '" data-service="' + esc(key) + '">' +
-          (NOEL[key] ? '<span class="opt-noel-badge">🎄 Offre Noël</span>' : "") +
+          (NOEL[key] ? '<span class="opt-noel-badge">Offre Noël</span>' : "") +
           (FEATURED[key] ? '<span class="opt-featured-badge">Premium</span>' : "") +
           '<img class="opt-photo" src="' + esc(img) + '" alt="' + esc(s.label) + '" loading="lazy">' +
           '<span class="opt-body">' +
@@ -2458,7 +2629,7 @@
       var out = '<button class="offer-change" data-action="back">← Voir toutes les offres</button>' +
         '<div class="offer-detail' + (NOEL[key] ? " is-noel" : "") + (FEATURED[key] ? " is-premium" : "") + '">' +
           '<div class="offer-media">' +
-            (NOEL[key] ? '<span class="opt-noel-badge">🎄 Offre Noël</span>' : "") +
+            (NOEL[key] ? '<span class="opt-noel-badge">Offre Noël</span>' : "") +
             (FEATURED[key] ? '<span class="opt-featured-badge">Premium</span>' : "") +
             '<img class="offer-photo" src="' + esc(img) + '" alt="' + esc(s.label) + '">' +
           "</div>" +
@@ -2579,7 +2750,9 @@
         '<div class="booking-field"><label for="bk-email">Email *</label>' +
         '<input id="bk-email" type="email" autocomplete="email" maxlength="120" placeholder="vous@exemple.fr" value="' + esc(st.email || "") + '">' +
         '<span class="field-hint">Pour recevoir votre confirmation et pouvoir annuler en un clic. ' +
-        'Vous recevrez aussi nos actualités du salon — désinscription en un clic à tout moment.</span></div>' +
+        'Vous recevrez aussi nos actualités du salon — désinscription en un clic à tout moment.</span>' +
+        (welcomeOn() ? '<span class="welcome-ok">Offre bienvenue appliquée : −' + WELCOME_PCT + ' % + soin visage offert</span>' : "") +
+        "</div>" +
         skinField +
         '<div class="booking-field"><label for="bk-note">Une précision ? (facultatif)</label>' +
         '<textarea id="bk-note" maxlength="300" placeholder="Dégradé bas, barbe courte…">' + esc(st.note || "") + "</textarea></div>" +
@@ -2591,7 +2764,7 @@
 
     function guaranteeNote() {
       if (!(noShowShare() > 0) || !svc()) return "";
-      var fee = noShowFeeOf(svc().price);
+      var fee = noShowFeeOf(finalPrice());
       return '<div class="deposit-note">Pour confirmer, <strong>enregistrez une carte bancaire</strong> sur la page sécurisée de notre prestataire Stripe. ' +
         "<strong>Aucun débit aujourd'hui</strong> : tout se règle au salon.<br><br>" +
         "<strong>Annulation gratuite jusqu'à 3 h avant</strong> le rendez-vous, et changement de créneau possible une fois, jusqu'à 3 h avant. " +
@@ -2732,6 +2905,7 @@
         else html += renderDetails();
       }
       card.innerHTML = html;
+      if (st.step === 3 && !st.result && !st.manage && st.email) checkWelcome(st.email);
     }
 
     // ── Data ─────────────────────────────────────────────────────────────
@@ -2889,6 +3063,27 @@
     }
 
     // ── Events ───────────────────────────────────────────────────────────
+    // Email typed in the booking form: check the welcome offer for it.
+    card.addEventListener("change", function (e) {
+      if (!e.target || e.target.id !== "bk-email") return;
+      var before = welcomeOn();
+      st.email = e.target.value;
+      if (welcomeOn() !== before) keepFieldsAndRender();
+      checkWelcome(st.email);
+    });
+
+    // Signed up through the popup: prefill the booking email with it.
+    function useSubscribedEmail(email) {
+      if (!email || st.result || st.manage) return;
+      if (!st.email) st.email = email;
+      if (st.step === 3) keepFieldsAndRender();
+    }
+    try { useSubscribedEmail(localStorage.getItem("lb_sub_email") || ""); } catch (e) {}
+    window.addEventListener("lb:subscribed", function (e) {
+      st.welcome = null;
+      useSubscribedEmail(e.detail && e.detail.email);
+    });
+
     card.addEventListener("click", function (e) {
       var t = e.target.closest("[data-service],[data-barber],[data-date],[data-slot],[data-action]");
       if (!t) return;
@@ -3058,21 +3253,22 @@
     // Keeps the address bar on the offer being viewed (…/?offre=noel), so
     // the link a client sees — or the owner copies for a QR code — opens
     // that same offer.
+    // The open offer lives in the history state, not the address: back and
+    // forward still move between offers, but a refresh lands on the home
+    // page. Links like /?offre=noel (QR codes, emails) still open an offer.
     function setOfferUrl(key, push) {
       try {
-        var u = new URL(location.href);
-        if (key) u.searchParams.set("offre", key); else u.searchParams.delete("offre");
-        var next = u.pathname + u.search;
-        if (next === location.pathname + location.search && !location.hash) return;
-        history[push ? "pushState" : "replaceState"]({ offre: key || null }, "", next);
+        var cur = (history.state && history.state.offre) || null;
+        if (push && cur === (key || null)) return;
+        history[push ? "pushState" : "replaceState"]({ offre: key || null }, "", location.pathname);
       } catch (e) {}
     }
 
     // Phone/browser back and forward buttons move between the offer list
     // and an offer page.
-    window.addEventListener("popstate", function () {
+    window.addEventListener("popstate", function (e) {
       if (st.result || st.cancelled) return;
-      var key = (new URLSearchParams(location.search).get("offre") || "").toLowerCase();
+      var key = String((e.state && e.state.offre) || "").toLowerCase();
       if (key && st.config.services[key]) {
         if (st.service !== key || st.step === 1) { st.service = key; st.step = 2; }
       } else {
@@ -3082,6 +3278,22 @@
       render();
       if (st.step === 2) scrollToOffer(); else scrollToEl(card);
     });
+
+    // Menu links (#reserver, #avis…) scroll as usual, then the #… is dropped
+    // from the address so a refresh starts again at the top of the home page.
+    function dropHash() {
+      if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    window.addEventListener("hashchange", function () { setTimeout(dropHash, 60); });
+    window.addEventListener("load", function () { setTimeout(dropHash, 400); });
+
+    // A refresh starts at the top of the home page, not where the visitor
+    // was, and forgets the offer that was open before it.
+    try {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (history.state && history.state.offre) history.replaceState({ offre: null }, "", location.pathname + location.search + location.hash);
+    } catch (e) {}
+    if (!location.hash && !location.search) window.scrollTo(0, 0);
 
     // ── Boot ─────────────────────────────────────────────────────────────
     render();
@@ -3097,7 +3309,10 @@
         st.step = 2;
         setOfferUrl(offre, false);
         render();
+        // The browser has already jumped to #reserver; images loading
+        // afterwards move the layout, so settle again once they're in.
         scrollToOffer();
+        if (document.readyState !== "complete") window.addEventListener("load", scrollToOffer);
       }
       // Link from a confirmation email (?rdv=… or the older ?annuler=…), or
       // the return from Stripe (&carte=1 once the card is saved, &abandon=1
@@ -3106,7 +3321,7 @@
       var tok = qs.get("token");
       if (id && tok) {
         var paid = !!(qs.get("carte") || qs.get("paye")), left = !!qs.get("abandon");
-        history.replaceState(null, "", location.pathname + "#reserver");
+        history.replaceState(null, "", location.pathname);
         card.scrollIntoView({ behavior: "smooth", block: "center" });
         st.justPaid = paid;
         st.abandoned = left;
@@ -3122,6 +3337,124 @@
           loadManage(id, tok, paid ? 12 : 0);
         }
       }
+    });
+  })();
+  </script>
+
+  <!-- WELCOME POPUP: email for −15 % on the first booking + free skincare -->
+  <div class="wp-overlay" id="welcome-pop" hidden role="dialog" aria-modal="true" aria-labelledby="wp-title">
+    <div class="wp-box">
+      <button class="wp-close" type="button" data-wp-close aria-label="Fermer">×</button>
+      <div id="wp-body">
+        <div class="wp-eyebrow">Offre de bienvenue</div>
+        <div class="wp-title" id="wp-title">−15 % sur votre 1<sup>re</sup> réservation</div>
+        <div class="wp-gift">+ un soin visage offert</div>
+        <p class="wp-text">Laissez votre email : l'offre s'applique automatiquement quand vous réservez en ligne avec cette adresse.</p>
+        <form class="wp-form" id="wp-form" novalidate>
+          <div class="wp-err" id="wp-err" aria-live="polite"></div>
+          <input type="email" id="wp-email" autocomplete="email" maxlength="120" placeholder="vous@exemple.fr" required>
+          <div class="wp-hp" aria-hidden="true"><input type="text" id="wp-website" tabindex="-1" autocomplete="off"></div>
+          <button class="btn-primary" type="submit" id="wp-submit">Recevoir mon offre</button>
+          <p class="wp-legal">En vous inscrivant, vous acceptez de recevoir nos offres et actualités par email. Désinscription en un clic à tout moment.</p>
+        </form>
+        <button class="wp-later" type="button" data-wp-close>Non merci</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // Welcome popup: shows once per visitor (12 s in, or halfway down the page),
+  // never on a link from an email or once they've started booking. The
+  // Worker sends the welcome email; the booking form picks the email up.
+  (function () {
+    var WORKER = "https://barbershop.ezalazil.workers.dev";
+    var KEY = "lb_popup";
+    var pop = document.getElementById("welcome-pop");
+    if (!pop) return;
+    var store = {
+      get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+    var qs = new URLSearchParams(location.search);
+    var seen = store.get(KEY);
+    // Closed: ask again after 14 days. Signed up: never again.
+    if (seen === "done" || (seen && Date.now() - Number(seen) < 14 * 86400000)) return;
+    if (qs.get("rdv") || qs.get("annuler") || qs.get("offre")) return;
+
+    var started = false, shown = false, timer = null;
+    var bookingCard = document.getElementById("booking-card");
+    if (bookingCard) bookingCard.addEventListener("click", function () { started = true; });
+
+    function open() {
+      if (shown || started) return;
+      shown = true;
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      pop.hidden = false;
+      requestAnimationFrame(function () { pop.classList.add("open"); });
+      document.addEventListener("keydown", onKey);
+    }
+    function close() {
+      pop.classList.remove("open");
+      document.removeEventListener("keydown", onKey);
+      setTimeout(function () { pop.hidden = true; }, 250);
+      if (store.get(KEY) !== "done") store.set(KEY, String(Date.now()));
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    function onScroll() {
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      if (h > 0 && window.pageYOffset / h > 0.5) open();
+    }
+    timer = setTimeout(open, 12000);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    pop.addEventListener("click", function (e) {
+      if (e.target === pop || e.target.closest("[data-wp-close]")) close();
+      var go = e.target.closest("[data-wp-book]");
+      if (go) {
+        close();
+        var sec = document.getElementById("reserver");
+        if (sec) sec.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+
+    var form = document.getElementById("wp-form");
+    var err = document.getElementById("wp-err");
+    var btn = document.getElementById("wp-submit");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = document.getElementById("wp-email").value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(email)) { err.textContent = "Merci d'indiquer un email valide."; return; }
+      err.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Envoi…";
+      fetch(WORKER + "/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, consent: true, website: document.getElementById("wp-website").value })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error((res.j && res.j.error) || "");
+          store.set(KEY, "done");
+          store.set("lb_sub_email", email);
+          window.dispatchEvent(new CustomEvent("lb:subscribed", { detail: { email: email } }));
+          document.getElementById("wp-body").innerHTML = res.j.eligible
+            ? '<div class="wp-eyebrow">C\'est noté</div>' +
+              '<div class="wp-title" id="wp-title">Votre offre vous attend</div>' +
+              '<p class="wp-text">Réservez en ligne avec <strong>' + email.replace(/[<>&"]/g, "") + '</strong> : ' +
+              "les −15 % et le soin visage offert s'appliquent automatiquement. Un email de bienvenue est en route.</p>" +
+              '<button class="btn-primary" type="button" data-wp-book style="width:100%;justify-content:center;border:0;cursor:pointer;font-family:inherit">Réserver maintenant</button>'
+            : '<div class="wp-eyebrow">Merci !</div>' +
+              '<div class="wp-title" id="wp-title">Vous êtes inscrit</div>' +
+              "<p class=\"wp-text\">Vous recevrez nos actualités. L'offre de bienvenue est réservée à une première réservation chez nous — merci pour votre fidélité !</p>" +
+              '<button class="wp-later" type="button" data-wp-close>Fermer</button>';
+        })
+        .catch(function (e2) {
+          btn.disabled = false;
+          btn.textContent = "Recevoir mon offre";
+          err.textContent = (e2 && e2.message) || "Connexion impossible. Réessayez dans un instant.";
+        });
     });
   })();
   </script>
