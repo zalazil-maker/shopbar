@@ -1954,7 +1954,8 @@
       line-height: 1.2;
       margin-bottom: 6px;
     }
-    .wp-gift { color: var(--gold-light); font-weight: 600; margin-bottom: 14px; }
+    .wp-title .wp-plus, .news-title .wp-plus { color: var(--gold-light); }
+    .wp-gift { color: var(--text); font-weight: 500; margin-bottom: 14px; }
     .wp-text { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 18px; }
     .wp-form input[type=email] {
       width: 100%;
@@ -2065,7 +2066,7 @@
 
   <!-- NAV -->
   <div class="topbar" id="topbar" hidden>
-    <span>Offre de bienvenue<span class="tb-long"> : −10 % sur votre 1<sup>re</sup> réservation + soin visage offert</span></span>
+    <span>Offre de bienvenue<span class="tb-long"> : −10 % + soin visage offert sur votre 1<sup>re</sup> réservation</span></span>
     <button type="button" data-wp-open>En profiter</button>
     <button type="button" class="tb-x" data-tb-close aria-label="Masquer">×</button>
   </div>
@@ -2110,9 +2111,9 @@
       <div class="hero-badge">Barbier à Amiens</div>
       <h1>Luxury<br><span>Barber</span></h1>
       <p class="hero-sub">Expertise. Précision. Style.</p>
-      <a class="hero-rating" href="#avis" aria-label="Note Google 4,4 sur 5, 69 avis">
+      <a class="hero-rating" href="#avis" aria-label="Note Google 4,4 sur 5, 84 avis">
         <span class="hr-stars" aria-hidden="true">★★★★<span class="hr-half">★</span></span>
-        <strong>4,4</strong><span class="hr-sep">·</span>69 avis Google
+        <strong>4,4</strong><span class="hr-sep">·</span>84 avis Google
       </a>
       <div class="hero-actions">
         <a href="/?offre=noel" class="btn-noel" data-book-service="noel">Offre Noël</a>
@@ -2163,7 +2164,7 @@
       </div>
       <div class="rating-divider"></div>
       <div class="rating-stat">
-        <div class="rating-stat-number">69</div>
+        <div class="rating-stat-number">84</div>
         <div class="rating-stat-label">Avis Google</div>
       </div>
       <div class="rating-divider"></div>
@@ -2637,13 +2638,10 @@
       }
       var p = finalPrice();
       if (welcomeOn()) {
-        rows += '<div class="summary-row"><span>Offre bienvenue −' + WELCOME_PCT + ' %</span><span style="text-decoration:line-through;color:var(--text-muted)">' +
+        rows += '<div class="summary-row"><span>Offre bienvenue −' + WELCOME_PCT + ' % <span style="color:var(--gold)">+ soin visage offert</span></span><span style="text-decoration:line-through;color:var(--text-muted)">' +
           moneyWas(s.price, p) + "</span></div>";
       }
       rows += '<div class="summary-row summary-total"><span>À régler sur place</span><span>' + money(p) + "</span></div>";
-      if (welcomeOn()) {
-        rows += '<div class="summary-row"><span></span><span style="color:var(--gold);font-size:0.82rem">+ soin visage offert</span></div>';
-      }
       if (showSaving && s.planity) {
         rows += '<div class="summary-row"><span></span><span style="color:var(--gold);font-size:0.82rem">Vous économisez ' +
           money(s.planity - p) + "</span></div>";
@@ -3441,8 +3439,8 @@
       <button class="wp-close" type="button" data-wp-close aria-label="Fermer">×</button>
       <div id="wp-body">
         <div class="wp-eyebrow">Offre de bienvenue</div>
-        <div class="wp-title" id="wp-title">−10 % sur votre 1<sup>re</sup> réservation</div>
-        <div class="wp-gift">+ un soin visage offert</div>
+        <div class="wp-title" id="wp-title">−10 % <span class="wp-plus">+ soin visage offert</span></div>
+        <div class="wp-gift">sur votre 1<sup>re</sup> réservation</div>
         <p class="wp-text">Laissez votre email : l'offre s'applique automatiquement quand vous réservez en ligne avec cette adresse.</p>
         <form class="wp-form" id="wp-form" novalidate>
           <div class="wp-err" id="wp-err" aria-live="polite"></div>
@@ -3615,8 +3613,8 @@
 
   <!-- MAILING LIST -->
   <div class="news">
-    <div class="news-title">−10 % sur votre première réservation</div>
-    <p class="news-sub">+ un soin visage offert. Laissez votre email, l'offre s'applique automatiquement en réservant en ligne.</p>
+    <div class="news-title">−10 % <span class="wp-plus">+ soin visage offert</span></div>
+    <p class="news-sub">Sur votre première réservation. Laissez votre email, l'offre s'applique automatiquement en réservant en ligne.</p>
     <form class="news-form" id="news-form" novalidate>
       <input type="email" id="news-email" autocomplete="email" maxlength="120" placeholder="vous@exemple.fr" aria-label="Votre email">
       <button class="btn-primary" type="submit">Recevoir l'offre</button>
